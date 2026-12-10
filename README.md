@@ -8,7 +8,7 @@
 [![Baileys](https://img.shields.io/badge/WhatsApp-Baileys%206.7-25D366?logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
 [![GitHub stars](https://img.shields.io/github/stars/ochirame/nekoai?style=social)](https://github.com/ochirame/nekoai)
 
-NekoAI links to a WhatsApp account (its own number, separate from yours) and answers messages with an AI model, while also exposing 27 commands for admins, groups, reminders and utilities. It runs as a single Node.js process, stores everything in a local SQLite file, and needs no database server, no Docker and no native build tools.
+NekoAI links to a WhatsApp account (its own number, separate from yours) and answers messages with an AI model, while also exposing 28 commands for admins, groups, reminders, utilities and stickers. It runs as a single Node.js process, stores everything in a local SQLite file, and needs no database server, no Docker and no native build tools.
 
 > **Disclaimer:** This is an unofficial project. It is not affiliated with WhatsApp or Meta. Automating a WhatsApp account may violate WhatsApp's Terms of Service. Use it on a number you control and at your own risk.
 
@@ -59,7 +59,7 @@ NekoAI links to a WhatsApp account (its own number, separate from yours) and ans
 ## Features
 
 - 🤖 **AI conversations** — any OpenAI-compatible endpoint, per-user context memory, automatic retries with backoff
-- 💬 **27 commands** — permissions, aliases, quoted-argument parsing, per-user rate limiting
+- 💬 **28 commands** — permissions, aliases, quoted-argument parsing, per-user rate limiting
 - 👑 **Owner / admin system** — owner is auto-promoted, extra admins, blocklist, maintenance mode
 - 👥 **Group management** — per-group AI toggle, mention-only mode, welcome messages
 - ⏰ **Reminders** — cron-based personal reminders, timezone aware, deferred during quiet hours
@@ -350,6 +350,7 @@ Default prefix is `/` (configurable with `PREFIX`). Commands support quoted argu
 | `/translate <lang> <text>` | `/tr` | Translate text using the AI | 🌍 |
 | `/summarize <text>` | `/summary`, `/tl;dr` | Summarize text using the AI | 🌍 |
 | `/notifications [on\|off]` | `/notify` | Opt in/out of broadcasts | 🌍 |
+| `/sticker` | `/s`, `/stiker` | Turn an image into a sticker (caption or reply to image) | 🌍 |
 
 ### Admin
 
@@ -389,6 +390,28 @@ Default prefix is `/` (configurable with `PREFIX`). Commands support quoted argu
 - **Rate limit:** after too many messages per window, the bot reacts ⏳ and asks you to slow down.
 - **Blocked users:** messages are ignored without a reply.
 - **Maintenance mode:** non-owners get a short notice; the owner keeps full access.
+
+### Sticker command details
+
+The `/sticker` command converts images to WhatsApp stickers (WebP format).
+
+**Usage:**
+```
+/sticker
+/sticker Pack Name | Author Name
+/sticker Pack Name - Author Name
+```
+
+**How to use:**
+1. Send an image with caption `/sticker`, **or**
+2. Reply to an image with `/sticker`
+
+**Optional:** add a pack name and author after the command (separated by `|` or `-`). If omitted, defaults to the bot name and your WhatsApp name.
+
+**Notes:**
+- Only works with images (not videos, GIFs, or documents).
+- Output is a standard WhatsApp sticker (WebP, 512×512 max).
+- Requires the `wa-sticker-formatter` and `sharp` dependencies (installed automatically).
 
 ---
 
@@ -464,7 +487,7 @@ src/
 ├── connection/
 │   └── index.ts             # Baileys socket, login (QR/pairing), message pipeline, reconnect
 ├── commands/
-│   └── registry.ts          # All 27 commands, parsing, permissions, rate limiting
+│   └── registry.ts          # All 28 commands, parsing, permissions, rate limiting
 ├── ai/
 │   └── index.ts             # OpenAI-compatible client, retries, conversation memory
 ├── database/
