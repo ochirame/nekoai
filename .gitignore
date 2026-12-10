@@ -25,6 +25,9 @@ logs/
 *.swp
 *.swo
 
+# Local agent config
+opencode.json
+
 # OS
 .DS_Store
 Thumbs.db
