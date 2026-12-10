@@ -628,6 +628,7 @@ If you discover a security issue, please open a private report instead of a publ
 ## Known limitations
 
 - **Baileys v6** is used deliberately. Baileys v7 is ESM-only and currently breaks this project's TypeScript build.
+- **Baileys 6.7.x retry quirk.** Undecryptable messages received while offline can trigger a `bad-request` in Baileys' internal retry path. NekoAI catches it and skips that message instead of crashing, but the message itself may be lost.
 - **Text only.** Images, video, documents, audio and stickers are not downloaded or transcribed; only captions are used.
 - **Single process.** No clustering or horizontal scaling; one session per `data/auth`.
 - **SQLite via `sql.js`** keeps the database in memory and rewrites the file after writes. Great for small/medium bots, not for very high write volume.
@@ -709,6 +710,18 @@ If you discover a security issue, please open a private report instead of a publ
 - Enlarge the terminal and use a monospace font.
 - Delete `data/auth` and restart to get a fresh QR.
 - Make sure the phone's clock is correct.
+
+### `Error: bad-request` right after connecting
+
+```
+Error: bad-request
+    at assertNodeErrorFree (.../WABinary/generic-utils.js)
+    at sendRetryRequest (.../Socket/messages-recv.js)
+```
+
+- This comes from **inside Baileys**, not from a NekoAI command. When a message that arrived while the bot was offline cannot be decrypted, Baileys asks the primary phone to resend it, and WhatsApp sometimes rejects that request with `bad-request`.
+- Baileys 6.7.x does not await that promise, so Node would normally treat it as an unhandled rejection and exit. NekoAI now catches it, logs a warning, skips that one message and keeps the connection alive.
+- If it repeats constantly or messages are missing: make sure the bot phone is online, delete `data/auth` and link again, and check for Baileys updates. It is a client-side limitation, not a configuration error.
 
 ### AI does not respond
 
