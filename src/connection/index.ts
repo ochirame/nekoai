@@ -285,6 +285,15 @@ async function handleMessage(message: WAMessage): Promise<void> {
   if (parsed) {
     const command = getCommand(parsed.name);
     if (command) {
+      // In groups, require /groupai on for ANY command (owner bypasses)
+      if (isGroup && !isOwner) {
+        const groupSettings = await groupSettingsRepo.getByJid(groupJid!);
+        if (!groupSettings || !groupSettings.aiEnabled) {
+          logger.debug({ groupJid, command: command.name }, 'Command ignored: group AI not enabled');
+          return; // Silently ignore — bot stays quiet
+        }
+      }
+
       const ctx = {
         message,
         args: parsed.args,
