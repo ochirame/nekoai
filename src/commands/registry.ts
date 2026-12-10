@@ -375,7 +375,7 @@ registerCommand({
 • Rate limiting
 • Multi-language support
 
-*Source:* https://github.com/your-repo/nekoai`;
+*Source:* https://github.com/ochirame/nekoai`;
     await ctx.reply(text);
   },
 });
