@@ -5,9 +5,16 @@ import { userRepo, blockRepo, adminRepo, groupSettingsRepo, settingsRepo, remind
 import { getAIResponse, resetConversation } from '../ai';
 import { safeEvaluate } from '../utils/math';
 import { getNextRun, isValidCron } from '../utils/cron';
-import { sendToJid } from '../services/whatsapp';
+import { sendToJid, downloadMedia } from '../services/whatsapp';
 import { getBotStatus, formatBotStatus } from '../services/status';
+import { Sticker, StickerTypes } from 'wa-sticker-formatter';
 import { normalizeJid, truncate } from '../utils/validation';
+
+/** Extract image message from a WA message object. */
+function getImageMessage(msg: any): any | null {
+  const m: any = msg?.message;
+  return m?.imageMessage || m?.ephemeralMessage?.message?.imageMessage || m?.viewOnceMessage?.message?.imageMessage || null;
+}
 
 const commands: Map<string, Command> = new Map();
 const aliases: Map<string, string> = new Map();
@@ -759,6 +766,57 @@ registerCommand({
       await ctx.reply('👋 Welcome messages disabled.');
     } else {
       await ctx.reply('❌ Invalid value. Use "on" or "off".');
+    }
+  },
+});
+
+// /sticker
+registerCommand({
+  name: 'sticker',
+  description: 'Turn an image into a sticker (send/reply to an image)',
+  usage: '/sticker [name] | [author]',
+  aliases: ['s', 'stiker'],
+  handler: async (ctx) => {
+    const imageMessage = getImageMessage(ctx.message);
+    const quotedImage = getImageMessage(ctx.quotedMessage);
+    const target = imageMessage ? ctx.message : quotedImage ? ctx.quotedMessage : null;
+
+    if (!target || !getImageMessage(target)) {
+      await ctx.reply(
+        `🖼️ Send an image with caption *${config.prefix}sticker*, or reply to an image with *${config.prefix}sticker*.\n` +
+          `Optional: ${config.prefix}sticker pack name | author`
+      );
+      return;
+    }
+
+    // Parse optional "pack | author" (also accept "pack - author")
+    const raw = ctx.args.join(' ').trim();
+    let pack = config.botName || 'NekoAI';
+    let author = ctx.senderName || 'NekoAI';
+    if (raw) {
+      const parts = raw.split('|').length > 1 ? raw.split('|') : raw.split(' - ');
+      if (parts[0]?.trim()) pack = parts[0].trim();
+      if (parts.slice(1).join('|').trim()) author = parts.slice(1).join('|').trim();
+    }
+
+    await ctx.react('⏳');
+    try {
+      const media = await downloadMedia(target);
+      const sticker = new Sticker(media, {
+        pack,
+        author,
+        type: StickerTypes.FULL,
+        quality: 70,
+      });
+      const buffer = await sticker.toBuffer();
+      if (ctx.sendSticker) {
+        await ctx.sendSticker(buffer);
+      }
+      await ctx.react('✅');
+    } catch (error: any) {
+      logger.error({ error: error.message, sender: ctx.senderJid }, 'Sticker creation failed');
+      await ctx.react('❌');
+      await ctx.reply('❌ Gagal bikin stiker. Pastikan yang dikirim itu gambar (bukan video/GIF) lalu coba lagi.');
     }
   },
 });

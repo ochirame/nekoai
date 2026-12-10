@@ -77,6 +77,10 @@ export interface CommandContext {
   senderName?: string;
   reply: (text: string) => Promise<void>;
   react: (emoji: string) => Promise<void>;
+  /** Send a sticker (WebP buffer) to the current chat. */
+  sendSticker?: (sticker: Buffer) => Promise<void>;
+  /** The quoted/replied-to message, if any. */
+  quotedMessage?: any;
 }
 
 export type CommandHandler = (ctx: CommandContext) => Promise<void>;

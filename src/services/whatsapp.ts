@@ -6,12 +6,23 @@
  */
 
 export type MessageSender = (jid: string, text: string) => Promise<void>;
+export type MediaDownloader = (message: any) => Promise<Buffer>;
 
 let sender: MessageSender | null = null;
+let mediaDownloader: MediaDownloader | null = null;
 let connected = false;
 
 export function registerSender(fn: MessageSender): void {
   sender = fn;
+}
+
+export function registerMediaDownloader(fn: MediaDownloader): void {
+  mediaDownloader = fn;
+}
+
+export async function downloadMedia(message: any): Promise<Buffer> {
+  if (!mediaDownloader) throw new Error('WhatsApp is not connected');
+  return mediaDownloader(message);
 }
 
 export function setConnected(value: boolean): void {

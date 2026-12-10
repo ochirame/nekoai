@@ -8,6 +8,7 @@ import {
   makeCacheableSignalKeyStore,
   fetchLatestWaWebVersion,
   fetchLatestBaileysVersion,
+  downloadMediaMessage,
 } from '@whiskeysockets/baileys';
 import { rm } from 'fs/promises';
 import pino from 'pino';
@@ -18,7 +19,7 @@ import { logger } from '../utils/logger';
 import { userRepo, adminRepo, blockRepo, groupSettingsRepo } from '../database';
 import { getCommand, parseCommand, checkPermissions, checkRateLimit } from '../commands/registry';
 import { getAIResponse } from '../ai';
-import { registerSender, setConnected } from '../services/whatsapp';
+import { registerSender, registerMediaDownloader, setConnected } from '../services/whatsapp';
 import { canBypassMaintenance, registerOwnerLid, isOwner as isOwnerJid, isKnownOwnerLid } from '../middleware/access';
 import { toBareJid, sameJid } from '../utils/validation';
 
@@ -181,6 +182,48 @@ async function sendReaction(jid: string, emoji: string, message: WAMessage): Pro
   });
 }
 
+async function sendSticker(jid: string, sticker: Buffer, quoted?: WAMessage): Promise<void> {
+  if (!sock) return;
+  await sock.sendMessage(jid, { sticker }, quoted ? { quoted } : undefined);
+}
+
+function getQuotedMessage(message: WAMessage): WAMessage | null {
+  const m: any = message.message;
+  const ctx =
+    m?.extendedTextMessage?.contextInfo ||
+    m?.imageMessage?.contextInfo ||
+    m?.videoMessage?.contextInfo ||
+    m?.documentMessage?.contextInfo ||
+    m?.stickerMessage?.contextInfo;
+  const quoted = ctx?.quotedMessage;
+  if (!quoted) return null;
+  // Rehydrate a minimal WAMessage so Baileys' downloadMediaMessage can read it.
+  return {
+    key: {
+      remoteJid: message.key.remoteJid,
+      fromMe: false,
+      id: ctx?.stanzaId,
+      participant: ctx?.participant,
+    },
+    message: quoted,
+  } as WAMessage;
+}
+
+function getImageMessage(msg: WAMessage | null | undefined): any | null {
+  const m: any = msg?.message;
+  return m?.imageMessage || m?.ephemeralMessage?.message?.imageMessage || m?.viewOnceMessage?.message?.imageMessage || null;
+}
+
+async function downloadImageFromMessage(msg: WAMessage): Promise<Buffer> {
+  const buffer = await downloadMediaMessage(
+    msg,
+    'buffer',
+    {},
+    { logger: pino({ level: 'silent' }) as any, reuploadRequest: sock!.updateMediaMessage }
+  );
+  return buffer as Buffer;
+}
+
 // Handle incoming messages
 async function handleMessage(message: WAMessage): Promise<void> {
   if (!message.key.remoteJid || message.key.fromMe) return; // Ignore own messages
@@ -252,6 +295,8 @@ async function handleMessage(message: WAMessage): Promise<void> {
         senderName,
         reply: (text: string) => sendReply(remoteJid, text, message),
         react: (emoji: string) => sendReaction(remoteJid, emoji, message),
+        sendSticker: (sticker: Buffer) => sendSticker(remoteJid, sticker, message),
+        quotedMessage: getQuotedMessage(message) || undefined,
       };
 
       const allowed = await checkPermissions(ctx, command);
@@ -369,6 +414,7 @@ export async function connectToWhatsApp(): Promise<void> {
     if (!sock) throw new Error('WhatsApp socket is not ready');
     await sock.sendMessage(jid, { text });
   });
+  registerMediaDownloader(async (msg: WAMessage) => downloadImageFromMessage(msg));
 
   // Pairing code login.
   // Request the code only once the socket has completed the Noise handshake,
@@ -536,4 +582,4 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 // Export for testing
-export { sock, handleMessage, getMessageText };
+export { sock, handleMessage, getMessageText, getImageMessage, downloadImageFromMessage, sendSticker };
