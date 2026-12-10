@@ -37,6 +37,7 @@ NekoAI links to a WhatsApp account (its own number, separate from yours) and ans
 - [Known limitations](#known-limitations)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
+- [Contributors](#contributors)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -155,6 +156,7 @@ All configuration lives in `.env`. The full template is in [`.env.example`](.env
 | Variable | Description | Default |
 |---|---|---|
 | `OWNER_JID` | Owner's WhatsApp JID, e.g. `6281234567890@s.whatsapp.net` | *required* |
+| `OWNER_LID` | Optional owner LID fallback, e.g. `123456789012345@lid` (rarely needed) | – |
 | `LOGIN_METHOD` | `qr` or `pairing` | `qr` |
 | `PAIRING_PHONE_NUMBER` | Bot's number for pairing login: digits only, country code, no `+`, no leading `0`, no spaces | – |
 
@@ -397,7 +399,13 @@ Default prefix is `/` (configurable with `PREFIX`). Commands support quoted argu
 3. Promote helpers with `/addadmin <@user>`; remove them with `/removeadmin <@user>`.
 4. Admins can moderate (`/block`, `/unblock`, `/groupai`, `/welcome`), but only the owner can manage admins, broadcast, and toggle maintenance.
 
-**About LIDs:** some WhatsApp accounts identify users by a *LID* (`123456789012345@lid`) instead of a phone-number JID (`6281234567890@s.whatsapp.net`). NekoAI resolves LIDs from synced contacts and therefore recognizes the owner either way. If your account's LID never resolves automatically, add it to the `knownOwnerLids` set in [`src/middleware/access.ts`](src/middleware/access.ts) — this is only a fallback for unusual accounts.
+**About LIDs:** some WhatsApp accounts identify users by a *LID* (`123456789012345@lid`) instead of a phone-number JID (`6281234567890@s.whatsapp.net`). NekoAI resolves LIDs from synced contacts automatically and therefore recognizes the owner either way. If your account's LID never resolves on its own, set it explicitly:
+
+```env
+OWNER_LID=123456789012345@lid
+```
+
+This is only a fallback for unusual accounts; most setups do not need it.
 
 ---
 
@@ -764,6 +772,15 @@ Automating WhatsApp is against its terms and carries risk. Use a number you cont
 
 ---
 
+## Contributors
+
+- **ochirame** — creator and maintainer ([@ochirame](https://github.com/ochirame))
+- **Big Pickle** — AI pair-programming assistant ([OpenCode](https://opencode.ai)) — helped design, build, debug and document this project
+
+Contributions of any size are welcome. See [Contributing](#contributing).
+
+---
+
 ## Contributing
 
 1. Fork the repository.
@@ -783,3 +800,5 @@ Bug reports are welcome — include your OS, Node version, the relevant log line
 ---
 
 Built with ❤️ using Node.js, TypeScript, Baileys and OpenAI-compatible APIs.
+
+Created by **ochirame**, with code, debugging and documentation assistance from **Big Pickle** ([OpenCode](https://opencode.ai)).

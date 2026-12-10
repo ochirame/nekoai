@@ -20,6 +20,12 @@
     "9router"
   ],
   "author": "ochirame",
+  "contributors": [
+    {
+      "name": "Big Pickle",
+      "url": "https://opencode.ai"
+    }
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

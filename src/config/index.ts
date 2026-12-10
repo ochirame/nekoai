@@ -9,6 +9,9 @@ export const config = {
 
   // WhatsApp
   ownerJid: process.env.OWNER_JID || '',
+  // Optional owner LID fallback (e.g. 123456789012345@lid). Most accounts do
+  // not need this; it helps when WhatsApp identifies the owner by LID.
+  ownerLid: process.env.OWNER_LID || '',
   // Login method: 'qr' (default) or 'pairing'
   loginMethod: (process.env.LOGIN_METHOD || 'qr') as 'qr' | 'pairing',
   // Phone number for pairing code login (format: 6281234567890)

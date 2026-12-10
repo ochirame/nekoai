@@ -2,10 +2,11 @@ import { blockRepo, settingsRepo, adminRepo, userRepo } from '../database';
 import { config } from '../config';
 import { toBareJid, sameJid } from '../utils/validation';
 
-/** Cache of LIDs that have resolved to the owner PN */
-const knownOwnerLids = new Set<string>([
-  '96331955708024@lid',  // Known owner LID from logs
-]);
+/** LIDs that are known to belong to the owner. Seeded from OWNER_LID (optional). */
+const knownOwnerLids = new Set<string>();
+if (config.ownerLid) {
+  knownOwnerLids.add(toBareJid(config.ownerLid));
+}
 
 /** True when the JID is a LID already known to belong to the owner. */
 export function isKnownOwnerLid(jid: string): boolean {
